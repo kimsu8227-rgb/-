@@ -431,7 +431,7 @@ export function monthTotals(m, range) {   // range = {from, to} 이면 그 기�
 // 자산별 잔액: 시작 잔액 + 들어온 돈 − 나간 돈 (카드는 음수 = 갚을 카드값). upTo = 그 날까지만
 // 💳 할부 (2026-12-29 냐냐, 편한가계부처럼 (1/12) + 남은 할부는 부채로): 회차마다 기록 한 건, 날짜는 산 날부터 한 달씩
 //   기록 inst = { g 묶음, i 회차, n 개월, d 산 날, t 전체 금액 }. 아직 안 온 회차는 카드값이 아니라 '할부' 자산(accounts/installment, inst: true)의 빚으로 잡히고,
-//   그날이 되면 저절로 카드값으로 넘어감 (기록을 옮기지 않고 잔액 셈에서만). 이체 할부(카드 → 집 가전)는 받는 자산엔 산 날 전액.
+//   그날이 되면 저절로 카드값으로 넘어감 (기록을 옮기지 않고 잔액 셈에서만). 통장·현금도 됨(엄마 카드로 산 걸 달마다 통장이체로 갚기): 그날 통장에서 빠짐. 이체 할부(카드 → 집 가전)는 받는 자산엔 산 날 전액.
 export const INST_ID = "installment";
 const instOn = () => S.accounts.has(INST_ID);   // 자산을 지웠으면 다 카드값으로
 const instList = (g) => rows(S.money).filter((x) => x.inst && x.inst.g === g).sort((a, b) => a.inst.i - b.inst.i);
@@ -448,7 +448,9 @@ export function balances(upTo) {
   });
   return b;
 }
-export const acctName = (id) => !id ? "자산 미지정" : S.accounts.has(id) ? S.accounts.get(id).name : "지운 자산";
+// 삭제한 자산은 settings.goneAccts/{id}에 그대로 남겨 둬서(at 지운 때) 예전 기록엔 '국민 (삭제)'로 보임 (2026-12-29 냐냐). 그 전에 지운 건 이름을 몰라서 '지운 자산'
+const goneAcct = (id) => (S.settings.goneAccts || {})[id];
+export const acctName = (id) => !id ? "자산 미지정" : S.accounts.has(id) ? S.accounts.get(id).name : goneAcct(id) ? `${goneAcct(id).name} (삭제)` : "지운 자산";
 export const sortedAccts = () => rows(S.accounts).filter((a) => !a.hidden).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));   // 🙈 숨긴 자산은 목록·합계·고르는 칸에서 빼기 (냐냐 쪽에서 더함, 기록은 그대로)
 export const ACCT_ICON = { bank: "🏦", card: "💳", cash: "💵", save: "🐷", home: "🏡", loan: "🧾" };
 
@@ -575,7 +577,7 @@ export function acctFlow(id) {
     const amt = Number(x.amount) || 0; let d = 0;
     if (io && x.inst) {
       if (x.kind === "move" && x.toAccount === id) lump(x, mid, amt);
-      if (id === INST_ID) { if (x.date > x.inst.d) { lump(x, mid, -amt); if (x.date <= t) out.push({ ...x, id: mid, d: amt }); } return; }
+      if (id === INST_ID) { if (x.date > x.inst.d || x.date > t) { lump(x, mid, -amt); if (x.date <= t) out.push({ ...x, id: mid, d: amt }); } return; }
       if (x.account === id && x.date <= t) out.push({ ...x, id: mid, d: -amt });
       return;
     }
@@ -1511,10 +1513,10 @@ export function initMoney() {
     if (rm || inst0) {
       const what = rm === "month" ? "반복" : "할부";
       if (sp || rv || cur || principal || (k === "move" && $("mSettle") && !$("mSettleWrap").hidden && $("mSettle").checked)) { toast(`${what}은 나눠 적기·받을 돈·외화·대출 원금·정산과 같이 쓸 수 없어요.`); return; }
-      if (!account) { toast(rm === "month" ? "자산을 골라 주세요." : "할부로 산 카드를 골라 주세요."); $("mAcct").focus(); return; }
+      if (!account) { toast(rm === "month" ? "자산을 골라 주세요." : "할부를 낼 카드나 통장을 골라 주세요."); $("mAcct").focus(); return; }
       if (what === "할부") {
         if (k !== "expense" && k !== "move") { toast("할부는 지출이나 이체만 돼요."); return; }
-        if ((S.accounts.get(account) || {}).type !== "card") { toast("할부는 카드로 낸 것만 돼요."); $("mAcct").focus(); return; }
+        if (!["card", "bank", "cash"].includes((S.accounts.get(account) || {}).type || "bank")) { toast("할부는 카드·통장·현금으로 내는 것만 돼요."); $("mAcct").focus(); return; }
         if (amount < 0) { toast("할부 금액은 마이너스로 적을 수 없어요."); return; }
         if (!inst0 && !(REP.n >= 2 && REP.n <= INST_MAX && amount >= REP.n)) { toast(`개월 수를 2~${INST_MAX}개월로 적어 주세요.`); if ($("mRepN")) $("mRepN").focus(); return; }
         if (inst0 && k !== (inst0.kind || "expense") && REP.scope !== "all") { toast("할부를 지출↔이체로 바꾸려면 '전체'를 골라 주세요."); return; }
@@ -1708,7 +1710,8 @@ export function moneyAction(a, el, id, t) {
   if (a === "delAcct") {
     if (!ready() || !ac.id) return true;
     if (el.dataset.armed !== "1") { el.dataset.armed = "1"; el.classList.add("armed"); el.textContent = "정말 삭제? (기록은 남아요)"; return true; }
-    act(E.backend.remove("accounts", ac.id), "자산을 지웠어요.").then(() => closeDlg($("acctDlg"))).catch(() => {});
+    const a0 = S.accounts.get(ac.id);
+    act(a0 && E.backend.rootUpdate ? E.backend.rootUpdate({ [`accounts/${ac.id}`]: null, [`settings/goneAccts/${ac.id}`]: { ...a0, goneAt: Date.now() } }) : E.backend.remove("accounts", ac.id), a0 ? `'${a0.name}'을(를) 지웠어요. 예전 기록엔 '${a0.name} (삭제)'로 보여요.` : "자산을 지웠어요.").then(() => closeDlg($("acctDlg"))).catch(() => {});
     return true;
   }
   if (a === "editCats") { closeDrawer(); setMTab("settings"); return true; }

@@ -1254,6 +1254,13 @@ tr.clickable:hover td { background: var(--sunk); }
 .ak-row.hid { opacity: .55; }
 .ak-row .ak-hide { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .ak-gh { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+.ak-more { margin: 10px 0 6px; }
+/* 📝 내용 칸 추천 목록: 늘 칸 바로 밑 (app.js memoSug, 냐냐 가계부와 같게 2026-12-29) */
+.mm-wrap { position: relative; }
+.mm-sug { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; box-sizing: border-box; max-height: 216px; overflow: auto; overscroll-behavior: contain; padding: 4px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(23, 32, 51, .16); }
+.mm-sug[hidden] { display: none; }
+.mm-sug button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.mm-sug button:hover, .mm-sug button[aria-selected="true"] { background: var(--coral-soft); }
 @media (max-width: 720px) {
   .ak-row { grid-template-columns: 22px minmax(0, 1fr) auto auto auto; grid-template-areas: "i n j r h" "i u u u u" "i m m m m"; gap: 4px 6px; }
   .ak-row .ak-hide:has([data-ak="joint"]) { grid-area: j; } .ak-row .ak-hide:has([data-ak="recv"]) { grid-area: r; }

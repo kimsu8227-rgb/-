@@ -1,22 +1,22 @@
-import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261229b";
-import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261229b";
-import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261229b";
-import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261229b";
-import { CHANGES } from "./changes.js?v=20261229b";
-import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261229b";
-import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261229b";
-import { mountAcctSet } from "./acctset.js?v=20261229b";
-import { mountReport } from "./report.js?v=20261229b";
-import { mountSummary } from "./summary.js?v=20261229b";
-import { mountPicker } from "./picker.js?v=20261229b";
-import { mountDatePick } from "./datepick.js?v=20261229b";
-import { mountRecSplit } from "./recsplit.js?v=20261229b";
+import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261229c";
+import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261229c";
+import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261229c";
+import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261229c";
+import { CHANGES } from "./changes.js?v=20261229c";
+import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261229c";
+import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261229c";
+import { mountAcctSet } from "./acctset.js?v=20261229c";
+import { mountReport } from "./report.js?v=20261229c";
+import { mountSummary } from "./summary.js?v=20261229c";
+import { mountPicker } from "./picker.js?v=20261229c";
+import { mountDatePick } from "./datepick.js?v=20261229c";
+import { mountRecSplit } from "./recsplit.js?v=20261229c";
 import { mountRecv } from "./recv.js?v=20261110c";
-import { mountTxFilter } from "./txfilter.js?v=20261229b";
-import { mountExtras } from "./extras.js?v=20261229b";
-import { mountBalance } from "./balance.js?v=20261229b";
-import { calSummary } from "./calsum.js?v=20261229b";
-import { firebaseConfig } from "./firebase-config.js?v=20261229b";
+import { mountTxFilter } from "./txfilter.js?v=20261229c";
+import { mountExtras } from "./extras.js?v=20261229c";
+import { mountBalance } from "./balance.js?v=20261229c";
+import { calSummary } from "./calsum.js?v=20261229c";
+import { firebaseConfig } from "./firebase-config.js?v=20261229c";
 // 🔒 로컬 확인 모드에서만: ?today=2026-11-11 로 오늘을 바꿔 보기 · ?local=test 면 자동 점검(tests/tests.js)이 날짜를 바꿔 가며 계산을 확인
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local");
 // 🧪 연습판 (올라간 사이트에서도: 주소 끝에 ?demo · 가계부는 index.html?app=money&demo): 비밀번호 없이 demo/snapshot.json(지어낸 예시, tools/make_demo.py)을 메모리 보드로 — 저장 안 됨
@@ -2145,6 +2145,48 @@ document.querySelectorAll(".brand").forEach((b) => b.addEventListener("click", (
 const rv = mountRecv({ $, S, esc, moneyCats, won, act, rid, toast, render, today, shortDate, balances, sortedAccts, acctOptsHtml, lastAcct, rememberAcct, kind: () => ui.kind, backend: () => backend });
 // 🔎 내역 표 정렬·거르기 (냐냐 가계부 txfilter.js 복사: 머리줄 클릭·오른쪽 클릭, 폰은 표 위 버튼)
 const tf = mountTxFilter({ $, esc, won, toast, render, shortDate, acctName, ccOf, cntAmt, recvName: (id) => rv.nameOf(id) });
+// 📝 내용 칸 추천 (냐냐 가계부 app.js tripList·memoSug와 같게, 2026-12-29): 최근 2년에 쓴 내용 전부 — 여행 이름 먼저, 그다음 최근에 쓴 순.
+//   목록은 늘 칸 바로 밑에 직접 그림 (크롬 datalist는 길면 옆에 떠서). 누르거나 글자를 치면 열림, ↑↓ Enter Esc, 50개까지
+function memoNames() {
+  const t0 = today(), cut = `${+t0.slice(0, 4) - 2}${t0.slice(4)}`, seen = new Map();
+  S.money.forEach((x) => {
+    const n = x && !x.recvOf && !x.auto && String(x.memo || "").trim(); if (!n || !(x.date >= cut)) return;   // 받을 돈 짝·💝 줄 돈 자동 기록은 빼고
+    const trip = (/^여행/.test(x.sub || "") || /^(\S+\s)?여행$/.test(x.ccat || "")) && /^\d/.test(n), o = seen.get(n) || { d: "", trip: false };
+    seen.set(n, { d: x.date > o.d ? x.date : o.d, trip: o.trip || trip });
+  });
+  return [...seen].sort((a, b) => b[1].trip - a[1].trip || b[1].d.localeCompare(a[1].d)).map(([n]) => n);
+}
+{
+  const inp = $("mMemo"), box = $("memoSug"); let on = -1, list = [], names = null;
+  const hide = () => { box.hidden = true; on = -1; names = null; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); };
+  const show = () => {
+    if (!names) names = memoNames();   // 칸을 연 동안은 한 번만 셈
+    const q = inp.value.trim().toLowerCase();
+    list = names.filter((n) => !q || n.toLowerCase().includes(q)).slice(0, 50); on = -1;
+    if (!list.length || (list.length === 1 && list[0].toLowerCase() === q)) { box.hidden = true; inp.setAttribute("aria-expanded", "false"); return; }
+    box.innerHTML = list.map((n, i) => `<button type="button" role="option" tabindex="-1" id="memoSug${i}" data-i="${i}" aria-selected="false">${esc(n)}</button>`).join("");
+    box.hidden = false; box.scrollTop = 0; inp.setAttribute("aria-expanded", "true");
+  };
+  const pick = (i) => { inp.value = list[i]; hide(); };
+  const move = (d) => {
+    on = (on + d + list.length) % list.length;
+    [...box.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === on)));
+    const b = box.children[on]; inp.setAttribute("aria-activedescendant", b.id);
+    if (b.offsetTop < box.scrollTop) box.scrollTop = b.offsetTop; else if (b.offsetTop + b.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = b.offsetTop + b.offsetHeight - box.clientHeight;
+  };
+  inp.addEventListener("click", show); inp.addEventListener("input", show); inp.addEventListener("blur", hide);
+  box.addEventListener("mousedown", (e) => e.preventDefault());   // 고르는 동안 칸에서 안 빠져나가게
+  box.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) pick(+b.dataset.i); });
+  inp.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;   // 한글 조합 중
+    const open = !box.hidden;
+    if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); if (!box.hidden) move(1); }
+    else if (!open) return;
+    else if (e.key === "ArrowUp") { e.preventDefault(); move(on < 0 ? 0 : -1); }
+    else if (e.key === "Enter" && on >= 0) { e.preventDefault(); pick(on); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hide(); }
+  });
+}
 // 💰 돈 관리(money.js)에 공통 함수·상태 넘기기 (backend·testMode 등 바뀌는 값은 getter)
 // ⏱ 할 일 타이머 (timer.js)에 보드 쪽 공통 함수·상태 넘기기
 bindTimer({ $, APP, S, act, addDays, closeDlg, esc, fmtMin, isDone, isRep, openDlg, pad, ready, shortDate, taskLogs, taskMinutes, toast, today, ymd,
