@@ -367,12 +367,15 @@ export function giveOf(m, r, pl) {
   const ok = pl.give != null && conf && r.inc > 0 && conf.inc === r.inc && Number(conf.give) === pl.give;
   return { give: pl.give, state: pl.give == null ? "none" : ok ? "ok" : "set" };
 }
+// 💳 그 달에 나가는 이체 할부 (카드 → 가전·가구 같은 자산): 지출이 아니라 예산엔 안 잡히지만 카드값으론 나가서 잔액에서 뺌. 지출 할부는 이미 지출이라 안 셈
+const instMoves = (m) => rows(S.money).filter((x) => x.kind === "move" && x.inst && isWon(x) && (x.date || "").slice(0, 7) === m);
 export function renderPlan(m, r) {
   const pl = planOf(m), g = giveOf(m, r, pl), give = g.give, adm = moneyAdminView();
   $("planSub").textContent = pl.from
     ? `${monthLabel(m)} · ${monthLabel(pl.from)} 예산을 이어서 쓰는 중 (고치면 이 달 것만 바뀌어요)`
     : `${monthLabel(m)} · 쓸 돈을 분류별로 정해 두는 곳 (다음 달로 그대로 이어져요)`;
-  const left = pl.income - pl.total - (give || 0);   // 잔액 = 수입 − 쓸 돈 − 줄 돈
+  const im = instMoves(m), inst = im.reduce((t, x) => t + (Number(x.amount) || 0), 0), instEnd = im.reduce((t, x) => { const e = shiftMonth(m, x.inst.n - x.inst.i); return e > t ? e : t; }, "");
+  const left = pl.income - pl.total - (give || 0) - inst;   // 잔액 = 수입 − 쓸 돈 − 줄 돈 − 이체 할부
   $("planTiles").innerHTML =
     `<div class="plan-tile"><span>수입</span><b>${pl.income ? won(pl.income) : "-"}</b><small>${pl.incAuto ? `지난달 기준 (${monthLabel(pl.incFrom)} 실제)${r.inc ? " · 월급 들어오면 이번 달로" : ""}` : r.inc ? "이번 달 실제" : "수입이 들어오면 계산돼요"}</small></div>` +
     `<div class="plan-tile"><span>쓸 돈 (예산)</span><b>${won(pl.total)}</b><small>${adm ? `${pl.items.length}개 분류` : pl.items.length ? `실제 ${won(r.exp)} 씀` : "분류별로 추가해요"}</small></div>` +
@@ -383,7 +386,8 @@ export function renderPlan(m, r) {
         : r.out ? `${won(r.out)} 보냄 · 남은 ${won(give - r.out)} · 15일 자동 기록` : "15일에 자동으로 '보낸 돈' 기록";
       return `<div class="plan-tile give"><span>💝 ${esc(partner())}에게 ${auto || sent ? "준 돈 ✅" : "줄 돈"}${g.state === "ok" ? " ✔" : ""}</span><b>${give == null ? "아직 안 정함" : won(give)}</b><small>${sub}</small></div>`;
     })()) +
-    `<div class="plan-tile left${left < 0 ? " minus" : ""}"><span>잔액</span><b>${pl.income ? wonN(left) : "-"}</b><small>수입 − 쓸 돈${give == null ? "" : " − 줄 돈"}</small></div>`;
+    (inst ? `<div class="plan-tile"><span>💳 이번 달 할부</span><b>${won(inst)}</b><small>${im.length}건 · 예산 밖 · ${monthLabel(instEnd)}까지</small></div>` : "") +
+    `<div class="plan-tile left${left < 0 ? " minus" : ""}"><span>잔액</span><b>${pl.income ? wonN(left) : "-"}</b><small>수입 − 쓸 돈${give == null ? "" : " − 줄 돈"}${inst ? " − 할부" : ""}</small></div>`;
   $("planPie").innerHTML = pieHtml("expense", pl.items.map((v) => ({ cat: v.cat, amt: v.show })), "예산", { full: E.pieFull });
   if (document.activeElement !== $("planGive")) $("planGive").value = give == null ? "" : commaNum(give);
   const gf = $("planGiveFrom"), gfv = S.settings.giveFrom || "";
@@ -560,6 +564,8 @@ function asFold() { try { return JSON.parse(lsGet(lsKey("as-fold")) || "{}") || 
 // 고른 자산: 탭에 처음 들어오면 '전체'(__all = 자산·부채·합계 한눈에)
 export function asSelected() { return S.accounts.has(ui.asSel) ? ui.asSel : "__all"; }
 // 이 자산에 들고 난 돈 (d: + 들어옴 / − 나감), 날짜 → 넣은 순서
+// 내 순자산에 들어가는 자산: 🤝 공동 · 🧱 순자산 제외(accounts.noNet, 2026-12-29 냐냐 — 인테리어·가전처럼 이미 쓴 돈)는 빼고. 자산 고치기 창에서 체크
+export const inNet = (a) => !a.joint && !a.noNet;
 export function acctFlow(id) {
   const out = [], t = today(), io = instOn(), sums = {};
   // 💳 할부: 산 날 한 줄로 묶어 보여 줌 (할부 자산엔 남은 돈 −, 이체로 산 자산엔 전액 +)
@@ -587,7 +593,15 @@ const ymdDot = (s) => `${s.slice(2, 4)}.${+s.slice(5, 7)}.${+s.slice(8)}`;   // 
 function renderAssets(all, bal) {
   // 냐냐: 🤝 공동 자산(accounts.joint, 데이트통장 등)은 내 자산·부채·합계에서 빼고 맨 아래 '🤝 공동' 묶음으로 따로 (기록 칸에선 그대로 고를 수 있음)
   // 🤲 받을 돈 자산은 잔액 0원이면 목록에서 숨김 (보고 있는 동안은 그대로, recv.js)
-  const accts = all.filter((a) => !a.joint && !(a.inst && a.id !== ui.asSel && !bal[a.id]) && !(E.recv && a.id !== ui.asSel && E.recv.zero(a.id))), joints = all.filter((a) => a.joint);
+  const accts = all.filter((a) => inNet(a) && !(a.inst && a.id !== ui.asSel && !bal[a.id]) && !(E.recv && a.id !== ui.asSel && E.recv.zero(a.id))), joints = all.filter((a) => a.joint), offs = all.filter((a) => a.noNet && !a.joint);
+  // 맨 아래 따로 묶음: 🤝 공동 (내 합계에 안 들어감)
+  const side = (k, title, list, note) => {
+    if (!list.length) return "";
+    const shut = !!fold[k], sum = list.reduce((s2, a) => s2 + (bal[a.id] || 0), 0);
+    return `<div class="as-group t-joint"><button type="button" class="as-gh" data-act="asFold" data-k="${k}" aria-expanded="${!shut}"><span>${title}<small>${list.length}</small><i class="as-chev" aria-hidden="true"></i></span><b class="won${sg(sum)}">${won(sum)}</b></button>` +
+      (shut ? "" : `<p class="as-jnote small muted">${note}</p>` + list.map((a) => { const v = bal[a.id] || 0;
+        return `<button type="button" class="as-row${a.id === sel ? " on" : ""}" data-act="asSel" data-id="${esc(a.id)}" aria-pressed="${a.id === sel}"><span class="as-name">${esc(a.name)}${a.number ? `<small class="as-num">${esc(a.number)}</small>` : ""}</span><b class="won${sg(v)}">${won(v)}</b></button>`; }).join("")) + "</div>";
+  };
   const fold = asFold(), sel = asSelected(), owedOf = (a) => Math.max(0, -(bal[a.id] || 0));
   const total = accts.reduce((s2, a) => s2 + (bal[a.id] || 0), 0);
   const owed = accts.filter((a) => a.type === "card").reduce((s2, a) => s2 + owedOf(a), 0);
@@ -596,30 +610,26 @@ function renderAssets(all, bal) {
   $("assetTotal").hidden = !accts.length;
   $("assetTotal").innerHTML = `<div><span>자산</span><b class="won plus">${won(A0)}</b></div><div><span>부채</span><b class="won minus">${won(D0)}</b></div><div><span>합계</span><b class="won${sg(A0 - D0)}">${won(A0 - D0)}</b></div>`;
   $("acctList").innerHTML = (accts.length ? `<button type="button" class="as-all${sel === "__all" ? " on" : ""}" data-act="asSel" data-id="__all" aria-pressed="${sel === "__all"}"><span>전체<small>${accts.length}</small></span><b class="won${sg(total)}">${won(total)}</b></button>` : "") + (accts.length ? AS_GROUPS.map(([t, label]) => {
-    const list = accts.filter((a) => (ACCT_TYPES[a.type] ? a.type : "bank") === t); if (!list.length) return "";
+    const list = accts.filter((a) => (ACCT_TYPES[a.type] ? a.type : "bank") === t), off = offs.filter((a) => (ACCT_TYPES[a.type] ? a.type : "bank") === t); if (!list.length && !off.length) return "";   // 🧱 순자산 제외는 자기 묶음 안 아래쪽에 따로, 묶음 합계엔 안 들어감
     const card = t === "card", shut = !!fold[t], sum = list.reduce((s2, a) => s2 + (card ? owedOf(a) : bal[a.id] || 0), 0);
     // 💳 카드는 결제일 기준 두 칸: 결제예정(다음 결제일에 빠질 돈) · 미결제(그 뒤 이용기간에 쓰는 중). 결제일을 안 정했으면 갚을 카드값 전체를 결제예정 칸에
     const dues = card ? list.map((a) => cardDue(a, owedOf(a)) || { due: owedOf(a), open: 0, none: true }) : [];
     const two = (l1, v1, l2, v2) => `<span class="as-cp"><span><small>${l1}</small><b class="won minus">${v1}</b></span><span><small>${l2}</small><b class="won minus">${v2}</b></span></span>`;
     return `<div class="as-group t-${t}"><button type="button" class="as-gh" data-act="asFold" data-k="${t}" aria-expanded="${!shut}">` +
-      `<span>${ACCT_ICON[t]} ${grpName(t, label)}<small>${list.length}</small><i class="as-chev" aria-hidden="true"></i></span>` +
+      `<span>${ACCT_ICON[t]} ${grpName(t, label)}<small>${list.length + off.length}</small><i class="as-chev" aria-hidden="true"></i></span>` +
       (card ? two("결제예정", won(dues.reduce((s2, d) => s2 + d.due, 0)), "미결제", won(dues.reduce((s2, d) => s2 + d.open, 0))) : `<b class="won${sg(sum)}">${won(sum)}</b>`) + "</button>" +
       (shut ? "" : list.map((a, i) => { const v = bal[a.id] || 0, d = dues[i];
         return `<button type="button" class="as-row${a.id === sel ? " on" : ""}" data-act="asSel" data-id="${esc(a.id)}" aria-pressed="${a.id === sel}"><span class="as-name">${esc(a.name)}${a.number ? `<small class="as-num">${esc(a.number)}</small>` : ""}</span>` +   // 냐냐: 계좌번호 (accounts.number)
           (card ? `<span class="as-cp"><b class="won${d.due ? " minus" : ""}">${won(d.due)}</b><b class="won${d.open ? " minus" : ""}">${d.none ? "-" : won(d.open)}</b></span>` : `<b class="won${sg(v)}">${won(v)}</b>`) + "</button>";
-      }).join("")) + "</div>";
-  }).join("") + (joints.length ? (() => {   // 🤝 공동 (내 합계에 안 들어감, 공통 탭 🏦 공동 자산에서 둘이 같이 봄)
-    const shut = !!fold.joint, jsum = joints.reduce((s2, a) => s2 + (bal[a.id] || 0), 0);
-    return `<div class="as-group t-joint"><button type="button" class="as-gh" data-act="asFold" data-k="joint" aria-expanded="${!shut}"><span>🤝 공동<small>${joints.length}</small><i class="as-chev" aria-hidden="true"></i></span><b class="won${sg(jsum)}">${won(jsum)}</b></button>` +
-      (shut ? "" : `<p class="as-jnote small muted">내 합계엔 안 들어가요 · 공통 탭 🏦 공동 자산에서 같이 봐요</p>` + joints.map((a) => { const v = bal[a.id] || 0;
-        return `<button type="button" class="as-row${a.id === sel ? " on" : ""}" data-act="asSel" data-id="${esc(a.id)}" aria-pressed="${a.id === sel}"><span class="as-name">${esc(a.name)}${a.number ? `<small class="as-num">${esc(a.number)}</small>` : ""}</span><b class="won${sg(v)}">${won(v)}</b></button>`; }).join("")) + "</div>";
-  })() : "") : '<p class="muted small" style="margin:0">통장·카드·현금을 추가하면 어디서 쓰고 어디로 들어왔는지 기록하고, 자산마다 잔액을 볼 수 있어요.</p>');
+      }).join("") + (off.length ? `<div class="as-off-h"><span>🧱 순자산 제외</span><b class="won">${won(off.reduce((s2, a) => s2 + (bal[a.id] || 0), 0))}</b></div>` + off.map((a) =>
+        `<button type="button" class="as-row as-off${a.id === sel ? " on" : ""}" data-act="asSel" data-id="${esc(a.id)}" aria-pressed="${a.id === sel}"><span class="as-name">${esc(a.name)}${a.number ? `<small class="as-num">${esc(a.number)}</small>` : ""}</span><b class="won">${won(bal[a.id] || 0)}</b></button>`).join("") : "")) + "</div>";
+  }).join("") + side("joint", "🤝 공동", joints, "내 합계엔 안 들어가요 · 공통 탭 🏦 공동 자산에서 같이 봐요") : '<p class="muted small" style="margin:0">통장·카드·현금을 추가하면 어디서 쓰고 어디로 들어왔는지 기록하고, 자산마다 잔액을 볼 수 있어요.</p>');
   $("asGrid").classList.toggle("as-open", !!ui.asOpen && !!sel);
   renderAssetDetail(sel);
 }
 // 🏦 자산 전체: 자산 · 부채 · 합계, 최근 12달 합계 흐름, 자산 구성 · 부채 구성 원형
 function renderAssetAll() {
-  const box = $("asDetail"), accts = sortedAccts().filter((a) => !a.joint), bal = balances(), m = ui.month;   // 냐냐: 🤝 공동 자산은 빼고
+  const box = $("asDetail"), accts = sortedAccts().filter(inNet), bal = balances(), m = ui.month;   // 냐냐: 🤝 공동 자산은 빼고
   if (!accts.length) { box.innerHTML = '<p class="muted small" style="margin:0">자산을 추가하면 여기에 자산·부채·합계가 보여요.</p>'; return; }
   const part = (sign) => accts.map((a) => ({ cat: a.name, amt: sign * (bal[a.id] || 0) })).filter((x) => x.amt > 0).sort((x1, x2) => x2.amt - x1.amt).map((x, i) => ({ ...x, col: (sign > 0 ? PIE_WARM : PIE_COOL)[i % PIE_WARM.length] }));
   const plus = part(1), minus = part(-1), A = plus.reduce((t, x) => t + x.amt, 0), D = minus.reduce((t, x) => t + x.amt, 0);
@@ -1287,7 +1297,8 @@ export function openAcct(id) {
   $("acTitle").textContent = a ? "자산 고치기" : "자산 추가";
   $("acName").value = a ? a.name : "";
   $("acInit").value = a ? commaNum((OWE(ac.type) ? -(Number(a.initial) || 0) : Number(a.initial) || 0) || "", true) : "";
-  if ($("acMemo")) $("acMemo").value = (a && a.memo) || "";   // 📝 메모 칸 (2026-12-18 냐냐, 화면에 #acMemo가 있는 보드만 — 자산 관리 칸과 같은 accounts.memo)
+  if ($("acMemo")) $("acMemo").value = (a && a.memo) || "";
+  if ($("acNoNet")) $("acNoNet").checked = !!(a && a.noNet);   // 📝 메모 칸 (2026-12-18 냐냐, 화면에 #acMemo가 있는 보드만 — 자산 관리 칸과 같은 accounts.memo)
   const del = $("acDel"); del.hidden = !a; del.classList.remove("armed"); del.textContent = "이 자산 삭제"; delete del.dataset.armed;
   // 💳 카드 결제일·빠지는 통장·이용기간 (기본 전월 1일 ~ 전월 말일, 31 = 말일)
   const p = (a && a.pay) || {}, days = (max, last) => Array.from({ length: max }, (_, i) => i + 1).map((n) => `<option value="${n}">${n === 31 && last ? "말일" : n + "일"}</option>`).join("");
@@ -1551,6 +1562,7 @@ export function initMoney() {
     const name = $("acName").value.trim(); if (!name) { toast("이름을 적어 주세요."); return; }
     const v = amtVal($("acInit"));
     const doc = { name, type: ac.type, initial: OWE(ac.type) ? -Math.abs(v) : v };
+    if ($("acNoNet")) { if (ac.id) doc.noNet = $("acNoNet").checked || null; else if ($("acNoNet").checked) doc.noNet = true; }   // 🧱 순자산 제외
     if ($("acMemo")) { const memo = $("acMemo").value.trim(); if (ac.id) doc.memo = memo || null; else if (memo) doc.memo = memo; }
     if (ac.type === "card") {   // 결제일을 정하면 그날부터 자동 이체 (정한 날 전 결제일은 건드리지 않음 — since)
       const day = parseInt($("acPayDay").value, 10) || 0, from = $("acPayFrom").value, old = (ac.id && (S.accounts.get(ac.id) || {}).pay) || {};
