@@ -1,22 +1,22 @@
-import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261218b";
-import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261218b";
-import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261218b";
-import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261218b";
-import { CHANGES } from "./changes.js?v=20261218b";
-import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261218b";
-import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261218b";
-import { mountAcctSet } from "./acctset.js?v=20261218b";
-import { mountReport } from "./report.js?v=20261218b";
-import { mountSummary } from "./summary.js?v=20261218b";
-import { mountPicker } from "./picker.js?v=20261218b";
-import { mountDatePick } from "./datepick.js?v=20261218b";
-import { mountRecSplit } from "./recsplit.js?v=20261218b";
+import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261229a";
+import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261229a";
+import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261229a";
+import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261229a";
+import { CHANGES } from "./changes.js?v=20261229a";
+import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261229a";
+import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261229a";
+import { mountAcctSet } from "./acctset.js?v=20261229a";
+import { mountReport } from "./report.js?v=20261229a";
+import { mountSummary } from "./summary.js?v=20261229a";
+import { mountPicker } from "./picker.js?v=20261229a";
+import { mountDatePick } from "./datepick.js?v=20261229a";
+import { mountRecSplit } from "./recsplit.js?v=20261229a";
 import { mountRecv } from "./recv.js?v=20261110c";
-import { mountTxFilter } from "./txfilter.js?v=20261218b";
-import { mountExtras } from "./extras.js?v=20261218b";
-import { mountBalance } from "./balance.js?v=20261218b";
-import { calSummary } from "./calsum.js?v=20261218b";
-import { firebaseConfig } from "./firebase-config.js?v=20261218b";
+import { mountTxFilter } from "./txfilter.js?v=20261229a";
+import { mountExtras } from "./extras.js?v=20261229a";
+import { mountBalance } from "./balance.js?v=20261229a";
+import { calSummary } from "./calsum.js?v=20261229a";
+import { firebaseConfig } from "./firebase-config.js?v=20261229a";
 // 🔒 로컬 확인 모드에서만: ?today=2026-11-11 로 오늘을 바꿔 보기 · ?local=test 면 자동 점검(tests/tests.js)이 날짜를 바꿔 가며 계산을 확인
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local");
 // 🧪 연습판 (올라간 사이트에서도: 주소 끝에 ?demo · 가계부는 index.html?app=money&demo): 비밀번호 없이 demo/snapshot.json(지어낸 예시, tools/make_demo.py)을 메모리 보드로 — 저장 안 됨
@@ -1619,9 +1619,10 @@ function renderCommon() {
   if (uriSaves() && S.settings.uriPw && S.settings.uriPw !== uriPwUsed) { uriPwUsed = S.settings.uriPw; uriApi.usePassword(S.settings.uriPw); }
   if (!commonMine()) return;   // 테스트 모드·관리자 기기는 복사 안 함
   const docs = {};
+  // 💳 할부는 그날이 온 회차만 (안 온 달 것까지 정산에 들어가지 않게, 냐냐 보드 7a67578과 같게)
   // 🤝 공동 자산(accounts.joint, 데이트통장 등)으로 낸 건 payer "joint" = 둘이 같이 냄 (정산할 돈엔 안 들어감, 냐냐 보드 09f9d52와 같게)
   const jointOf = (x) => { const a = S.accounts.get(x.account); return a && a.joint ? "joint" : null; };
-  S.money.forEach((x, id) => { if (x && x.common && (x.kind === "expense" || !x.kind) && isWon(x)) docs[id] = { date: x.date, amount: x.amount, cat: x.ccat || x.cat, sub: x.ccat ? x.csub || null : null, memo: x.memo, settled: false, payer: jointOf(x) }; });
+  S.money.forEach((x, id) => { if (x && x.common && (x.kind === "expense" || !x.kind) && isWon(x) && !(x.inst && x.date > today())) docs[id] = { date: x.date, amount: x.amount, cat: x.ccat || x.cat, sub: x.ccat ? x.csub || null : null, memo: x.memo, settled: false, payer: jointOf(x) }; });
   uriApi.setMirror(docs);
 }
 window.addEventListener("hashchange", () => { closeMenu(); route(); });
