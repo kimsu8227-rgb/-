@@ -1,22 +1,22 @@
-import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261230b";
-import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261230b";
-import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261230b";
-import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261230b";
-import { CHANGES } from "./changes.js?v=20261230b";
-import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261230b";
-import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261230b";
-import { mountAcctSet } from "./acctset.js?v=20261230b";
-import { mountReport } from "./report.js?v=20261230b";
-import { mountSummary } from "./summary.js?v=20261230b";
-import { mountPicker } from "./picker.js?v=20261230b";
-import { mountDatePick } from "./datepick.js?v=20261230b";
-import { mountRecSplit } from "./recsplit.js?v=20261230b";
+import { bindTimer, initTimer, timerAction, canTime, renderTimerBar, timerNow, timerStart } from "./timer.js?v=20261230c";
+import { bindUndo, initUndo, undoAction, clearHist, quietly, renderHist, wrapHistory } from "./undo.js?v=20261230c";
+import { bindPages, initPages, pagesAction, CERTS, maybeShowNews, renderCerts, renderHelp, renderRequests } from "./pages.js?v=20261230c";
+import { bindLotto, initLotto, lottoAction, PT_TICKET, LOTTO_STAGES, PRAISE_DAYS, clearFill, couponReqs, laTab, lottoStage, markCreqSeen, maybeLottoIntro, maybePraise, openScratch, openWin, paintTicket, penDone, pendingPraises, praiseState, praises, renderCouponReqs, renderCoupons, renderLottoAdmin, sweepPens, syncPenTasks, ticketsLeft, untilText, viewPic } from "./lotto.js?v=20261230c";
+import { CHANGES } from "./changes.js?v=20261230c";
+import { bindMoney, initMoney, moneyAction, moneyTaskKind, KIND_LABEL, amtText, isWon, editMoney, giveOf, moneyAdminView, moneyShown, monthTotals, openCardPay, planOf, planSource, renderMoney, renderMoneyForm, savePlan, syncCardPays, syncGive, syncMoneyTasks, balances, renderCatEditor, pieHtml, stRange, setChart, acctName, txRow, sortedAccts, subsOf as moneySubsOf, mineOn, cntAmt, isSettleIn, setMTab, ccOf, lastAcct, rememberAcct, acctOptsHtml, moneyCats, subOptions, commonCatName, MONEY_CATS, cardPayPlan } from "./money.js?v=20261230c";
+import { mountRepeat, duePatch, repeatDate } from "./repeat.js?v=20261230c";
+import { mountAcctSet } from "./acctset.js?v=20261230c";
+import { mountReport } from "./report.js?v=20261230c";
+import { mountSummary } from "./summary.js?v=20261230c";
+import { mountPicker } from "./picker.js?v=20261230c";
+import { mountDatePick } from "./datepick.js?v=20261230c";
+import { mountRecSplit } from "./recsplit.js?v=20261230c";
 import { mountRecv } from "./recv.js?v=20261110c";
-import { mountTxFilter } from "./txfilter.js?v=20261230b";
-import { mountExtras } from "./extras.js?v=20261230b";
-import { mountBalance } from "./balance.js?v=20261230b";
-import { calSummary } from "./calsum.js?v=20261230b";
-import { firebaseConfig } from "./firebase-config.js?v=20261230b";
+import { mountTxFilter } from "./txfilter.js?v=20261230c";
+import { mountExtras } from "./extras.js?v=20261230c";
+import { mountBalance } from "./balance.js?v=20261230c";
+import { calSummary } from "./calsum.js?v=20261230c";
+import { firebaseConfig } from "./firebase-config.js?v=20261230c";
 // 🔒 로컬 확인 모드에서만: ?today=2026-11-11 로 오늘을 바꿔 보기 · ?local=test 면 자동 점검(tests/tests.js)이 날짜를 바꿔 가며 계산을 확인
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local");
 // 🧪 연습판 (올라간 사이트에서도: 주소 끝에 ?demo · 가계부는 index.html?app=money&demo): 비밀번호 없이 demo/snapshot.json(지어낸 예시, tools/make_demo.py)을 메모리 보드로 — 저장 안 됨
@@ -2243,13 +2243,17 @@ $("setTabs").addEventListener("click", (ev) => { const b = ev.target.closest("[d
 try { setSubTab(localStorage.getItem("ukjin-stab") || "cat"); } catch (e) { setSubTab("cat"); }
 // 📌 PC: 내역 · 통계 · 자산 칸 높이를 화면 아래 끝까지 → 위(요약·그래프·표 머리줄)는 그대로, 목록만 스크롤 (style.css, 가계부 모드만)
 function fitPanels() {
+  const money = document.documentElement.classList.contains("app-money"), pc = money && innerWidth > 720;
+  // 맞춘 칸이 보이는 탭(내역·통계·자산)에선 아래 여백(＋ 버튼 자리)을 없애 화면 전체는 안 움직이게 (냐냐 2d9a55a·b07c6b3, style.css html.fit)
+  //   내역 밑 '지출' 예산 줄은 PC에선 맨 위 달 이름 옆으로 옮김(#txBudget), 폰은 전처럼 아래에. 욱진 가계부 통계 밑엔 '달마다 표'가 없어서 버튼도 없음
+  const bl = $("budgetLeft"), bb = $("budgetBar"), slot = $("txBudget");
+  if (pc && bl.parentNode !== slot) slot.append(bl, bb); else if (!pc && bl.parentNode === slot) { $("budgetHead").append(bl); $("budgetHead").after(bb); }
+  document.documentElement.classList.toggle("fit", pc && ["txList", "stKind", "asGrid"].some((id) => $(id).offsetParent));
   document.querySelectorAll(".app-money #moneyPage .tx-panel, .app-money #moneyPage .st-grid, .app-money #asGrid").forEach((el) => {
-    if (innerWidth <= 720 || !el.offsetParent) { el.style.height = ""; return; }
+    if (!pc || !el.offsetParent) { el.style.height = ""; return; }
     const top = el.getBoundingClientRect().top + scrollY;
     el.style.height = Math.max(360, Math.round(innerHeight - top - 16)) + "px";
   });
-  // 자산 탭은 칸 아래에 아무것도 없으니 아래 여백(＋ 버튼 자리)을 없애 화면 전체는 안 움직이게 (냐냐 2d9a55a, style.css html.fit). 내역·통계는 밑에 칸이 더 있어서 그대로
-  document.documentElement.classList.toggle("fit", innerWidth > 720 && !!$("asGrid").offsetParent);
 }
 window.addEventListener("resize", fitPanels);
 document.addEventListener("click", (ev) => setTimeout(() => { fitPanels(); if (rptView && ev.target.closest && ev.target.closest('[data-act="mTab"]')) rptView.render(); if (smView && ev.target.closest && ev.target.closest('[data-act="month"], [data-act="histMonth"], [data-act="mcDay"], #mineBtn')) smView.render(); if (APP === "money" && exView) exView.renderBar(); }, 0));   // 탭을 바꾸면 (📑 보고서는 그 탭으로 올 때 그림)
