@@ -1324,6 +1324,8 @@ table.bulk { min-width: 1200px; table-layout: fixed; }
   .app-money #moneyPage .st-grid > .panel { min-height: 0; max-height: 100%; }
   .app-money #moneyPage .st-grid > .st-side { overflow-y: auto; overscroll-behavior: contain; }
   .app-money #txList > .tx-th, .app-money #stList > .tx-th, .app-money #asDetail .as-tx > .tx-th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+  html.fit .wrap { padding-bottom: 0; } html.fit #asGrid { margin-bottom: 0; }   /* 📌 자산 탭(PC): 화면 전체는 안 움직이고 칸 안에서만 스크롤 (app.js fitPanels, 냐냐 2d9a55a) */
+  html.fit #asDetail .as-tx, html.fit #asDetail:not(:has(.as-tx)) { padding-bottom: 76px; }   /* 끝까지 내리면 마지막 줄이 ＋ 버튼 위로 */
 }
 /* ❤️ 공통비용 체크 (기록 칸, 지출만) · 공통 탭 (냐냐 보드 uri.js가 그림) */
 .m-common { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--coral-soft); cursor: pointer; font-size: 14px; }
