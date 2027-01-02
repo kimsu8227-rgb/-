@@ -47,6 +47,7 @@ docs/recv.js           🤲 받을 돈 (냐냐 가계부 recv.js 옮김, E.recv)
 docs/txfilter.js       🔎 내역 표 정렬·거르기 (냐냐 가계부 복사, E.txFilter, #txBar): 머리줄 클릭 = 정렬, 오른쪽 클릭 = 거르기, 폰은 표 위 버튼. 저장 안 함
 docs/datepick.js       📅 날짜 칸 둥근 달력 (냐냐 가계부 datepick.js 복사, 가계부 모드 + 마우스 기기만, 값을 바꿔 input·change를 보냄. CSS `.dp-pop` 안으로 한정, 보드 날짜 창 `.dp-head`와 이름이 같아서)
 docs/firebase-config.js  Firebase 웹 설정 (공개돼도 되는 값)
+docs/conn.js           🔌 연결이 꼬이면 스스로 다시 연결 (냐냐 보드 docs/conn.js와 같은 복사본, 2027-01-02): firebaseStart 맨 처음 `watchConn(점검 주소)`, .info/connected가 true면 `conn.ok()`. 열 때 localStorage `firebase:host:*` 지움, 10초 안에 안 되면 `previous_websocket_failure`까지 지우고 한 번 새로고침(sessionStorage nyanya-conn-retry, 5분), 그래도 안 되면 맨 위 [다시 연결]·[점검] 띠(#connBar). 점검 = https://nyanya-lab.github.io/nyanya-board/check.html (욱진 보드 서버도 봄)
 docs/changes.js        업데이트 내역 CHANGES (설명서 탭 + 새 버전 알림)
 docs/lotto-presets.js  복권 추천 목록 (쿠폰 200 · 벌칙 50, 관리 창에서 한 번에 넣기)
 docs/google-sync.html  구글 캘린더 동기화 설정 안내 페이지
